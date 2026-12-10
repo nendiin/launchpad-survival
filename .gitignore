@@ -1,0 +1,8 @@
+# Secrets — never commit a real API key
+.env
+
+# Dependencies / local tooling
+node_modules/
+
+# Local working notes (not part of the repo)
+hidden_files/cache

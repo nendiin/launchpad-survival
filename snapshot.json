@@ -1,0 +1,323 @@
+{
+  "generated_at": "2026-12-10T15:43:45.241Z",
+  "mode": "megafilter",
+  "api": "CoinGecko Pro API (Analyst key via custom.coingecko helper)",
+  "methodology": "True launch cohorts from CoinGecko onchain /api/v3/onchain/pools/megafilter (networks=solana, sort=pool_created_at_desc). pool_age_min/max are ignored by the API, so each cohort window was located by binary search over pages and sampled evenly across it: 7d = pools created 2026-12-03..2026-12-04, 30d = pools created 2026-11-10..2026-11-11 (see cohorts). The megafilter list is not strictly sorted by pool_created_at (Nov 9 and Nov 10 blocks interleave; the same pool can appear on two pages), so each window was widened outward until 10 consecutive pages yielded zero new in-window pools, and all pools were deduplicated by address. Retained (survived) = h24 volume_usd >= 100 AND (reserve_in_usd >= 1000 OR fdv_usd >= 1000), measured at fetch time. The fdv leg exists because reserve_in_usd does not reflect pump.fun bonding-curve / migrated-pool liquidity (raw: reserve ~$0 with fdv $5.9M and h24 volume $50.9M); the $100 volume floor exists because fdv_usd can be absurd (raw: fdv $6.5B with h24 volume $0.10). CAVEAT: the 7d and 30d rates are not directly comparable. The 7d window holds ~26,800 indexed pools (1,340 pages) while the 30d window holds only ~229 indexed pools — either launches exploded ~50x in three weeks, or the index drops dead pools over time (or both). If the index prunes, the 30d rate is an upper bound. The 7d rate (systematic sample, clean ordering) is the more trustworthy number. This is a systematic sample of ~500 pools per 24h launch window, NOT a census of every pool launched that day; pools that vanished from the CoinGecko index are missed, so rates are an upper bound on true survival.",
+  "sample_size": 763,
+  "pages_fetched": 38,
+  "thresholds": {
+    "min_reserve_usd": 1000
+  },
+  "as_of": "2026-12-10T15:43:45.241Z",
+  "age_buckets": [
+    {
+      "id": "0-1d",
+      "label": "0–1 hari",
+      "pools": 0,
+      "retained": 0,
+      "rate": 0,
+      "by_venue": {
+        "pump": {
+          "pools": 0,
+          "retained": 0,
+          "rate": 0
+        },
+        "raydium": {
+          "pools": 0,
+          "retained": 0,
+          "rate": 0
+        },
+        "meteora": {
+          "pools": 0,
+          "retained": 0,
+          "rate": 0
+        },
+        "orca": {
+          "pools": 0,
+          "retained": 0,
+          "rate": 0
+        },
+        "other": {
+          "pools": 0,
+          "retained": 0,
+          "rate": 0
+        }
+      }
+    },
+    {
+      "id": "1-7d",
+      "label": "1–7 hari",
+      "pools": 391,
+      "retained": 2,
+      "rate": 0.005115089514066497,
+      "by_venue": {
+        "pump": {
+          "pools": 337,
+          "retained": 2,
+          "rate": 0.005934718100890208
+        },
+        "raydium": {
+          "pools": 1,
+          "retained": 0,
+          "rate": 0
+        },
+        "meteora": {
+          "pools": 38,
+          "retained": 0,
+          "rate": 0
+        },
+        "orca": {
+          "pools": 3,
+          "retained": 0,
+          "rate": 0
+        },
+        "other": {
+          "pools": 12,
+          "retained": 0,
+          "rate": 0
+        }
+      }
+    },
+    {
+      "id": "7-30d",
+      "label": "7–30 hari",
+      "pools": 302,
+      "retained": 39,
+      "rate": 0.1291390728476821,
+      "by_venue": {
+        "pump": {
+          "pools": 234,
+          "retained": 21,
+          "rate": 0.08974358974358974
+        },
+        "raydium": {
+          "pools": 24,
+          "retained": 4,
+          "rate": 0.16666666666666666
+        },
+        "meteora": {
+          "pools": 30,
+          "retained": 10,
+          "rate": 0.3333333333333333
+        },
+        "orca": {
+          "pools": 4,
+          "retained": 1,
+          "rate": 0.25
+        },
+        "other": {
+          "pools": 10,
+          "retained": 3,
+          "rate": 0.3
+        }
+      }
+    },
+    {
+      "id": "30d+",
+      "label": "30+ hari",
+      "pools": 70,
+      "retained": 16,
+      "rate": 0.22857142857142856,
+      "by_venue": {
+        "pump": {
+          "pools": 53,
+          "retained": 11,
+          "rate": 0.20754716981132076
+        },
+        "raydium": {
+          "pools": 9,
+          "retained": 2,
+          "rate": 0.2222222222222222
+        },
+        "meteora": {
+          "pools": 4,
+          "retained": 2,
+          "rate": 0.5
+        },
+        "orca": {
+          "pools": 0,
+          "retained": 0,
+          "rate": 0
+        },
+        "other": {
+          "pools": 4,
+          "retained": 1,
+          "rate": 0.25
+        }
+      }
+    }
+  ],
+  "cohorts": {
+    "7d": {
+      "sampled": 491,
+      "survived": 3,
+      "rate": 0.006109979633401222,
+      "by_venue": {
+        "pump": {
+          "pools": 421,
+          "retained": 3,
+          "rate": 0.007125890736342043
+        },
+        "raydium": {
+          "pools": 5,
+          "retained": 0,
+          "rate": 0
+        },
+        "meteora": {
+          "pools": 45,
+          "retained": 0,
+          "rate": 0
+        },
+        "orca": {
+          "pools": 4,
+          "retained": 0,
+          "rate": 0
+        },
+        "other": {
+          "pools": 16,
+          "retained": 0,
+          "rate": 0
+        }
+      },
+      "window": "2026-12-03T00:00Z/2026-12-04T00:00Z"
+    },
+    "30d": {
+      "sampled": 272,
+      "survived": 54,
+      "rate": 0.19852941176470587,
+      "by_venue": {
+        "pump": {
+          "pools": 203,
+          "retained": 31,
+          "rate": 0.15270935960591134
+        },
+        "raydium": {
+          "pools": 29,
+          "retained": 6,
+          "rate": 0.20689655172413793
+        },
+        "meteora": {
+          "pools": 27,
+          "retained": 12,
+          "rate": 0.4444444444444444
+        },
+        "orca": {
+          "pools": 3,
+          "retained": 1,
+          "rate": 0.3333333333333333
+        },
+        "other": {
+          "pools": 10,
+          "retained": 4,
+          "rate": 0.4
+        }
+      },
+      "window": "2026-11-10T00:00Z/2026-11-11T00:00Z"
+    }
+  },
+  "cohorts_7d_30d_note": "True launch cohorts from megafilter — see the cohorts object (7d and 30d).",
+  "venues": [
+    "pump",
+    "raydium",
+    "meteora",
+    "orca",
+    "other"
+  ],
+  "top_pools": [
+    {
+      "name": "NVDA / SOL",
+      "address": "39WocYEPr94xTaR7xpc9phndeH7cm1mBzQTkg7aHh1cZ",
+      "venue": "raydium",
+      "created_at": "2026-11-10T20:18:35Z",
+      "reserve_usd": 478378.9532,
+      "volume_24h_usd": 963228.337037649,
+      "fdv_usd": 2780201.46510009
+    },
+    {
+      "name": "PUMP / USDC",
+      "address": "HceK1ayymRvvsges4jToufX5biuK7Nu2cmg8mSPzQ6q8",
+      "venue": "other",
+      "created_at": "2026-11-10T21:28:49Z",
+      "reserve_usd": 4073.4896,
+      "volume_24h_usd": 507574.544472341,
+      "fdv_usd": 2007328368.24922
+    },
+    {
+      "name": "OPCAT / WBTC",
+      "address": "GjTpwasQpHWQGCaCqG5V4WHfUWXxsWLD47giJ5qQVEHR",
+      "venue": "pump",
+      "created_at": "2026-12-03T21:46:48Z",
+      "reserve_usd": 107002.1697,
+      "volume_24h_usd": 369548.837562928,
+      "fdv_usd": 1201812.73011962
+    },
+    {
+      "name": "mihao / SOL",
+      "address": "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
+      "venue": "meteora",
+      "created_at": "2026-11-10T23:17:58Z",
+      "reserve_usd": 201572.945,
+      "volume_24h_usd": 209766.906141442,
+      "fdv_usd": 2434915.70546841
+    },
+    {
+      "name": "QQQ / USDC",
+      "address": "GMAV6P35r8mrUdiE8jJBjK6QzAMKQeTAuN1dbMAGsAZX",
+      "venue": "meteora",
+      "created_at": "2026-11-10T19:38:26Z",
+      "reserve_usd": 439932.2208,
+      "volume_24h_usd": 145954.509272448,
+      "fdv_usd": 711328.873010796
+    },
+    {
+      "name": "USOR / USDC",
+      "address": "xaeNY4UQ1Jn4fJac6KaW3vyy69jgrji9SqPUGnoquL5",
+      "venue": "raydium",
+      "created_at": "2026-11-10T03:11:30Z",
+      "reserve_usd": 32831234.7855,
+      "volume_24h_usd": 135956.935461771,
+      "fdv_usd": 33630017.5714326
+    },
+    {
+      "name": "SOL-USDC / USDC",
+      "address": "Evddv6Ax6hqSy1JvhXGyEeKNTuLce84Szd1AJP1Mtbmm",
+      "venue": "raydium",
+      "created_at": "2026-11-10T03:12:50Z",
+      "reserve_usd": 306138575.4282,
+      "volume_24h_usd": 135848.856290873,
+      "fdv_usd": 309717971.959181
+    },
+    {
+      "name": "QQQ / USDC",
+      "address": "Bozs9pP4XbCM3E6pyChEnztRp1YLbDo1CDkj3SW8TJnD",
+      "venue": "raydium",
+      "created_at": "2026-11-10T19:47:20Z",
+      "reserve_usd": 148734.319,
+      "volume_24h_usd": 87817.2835745002,
+      "fdv_usd": 706602.744350094
+    },
+    {
+      "name": "Rings / SOL",
+      "address": "8fSUYVnTy4r5fZUksjzKexLq2Tx96K3UPdYRvW5XWJ9t",
+      "venue": "meteora",
+      "created_at": "2026-11-10T19:09:10Z",
+      "reserve_usd": 139491.9709,
+      "volume_24h_usd": 86050.8946482775,
+      "fdv_usd": 2172315.26342263
+    },
+    {
+      "name": "MET / USDC",
+      "address": "D8YtN2CJXodE17hhh7zARVKEKbNkPuK4hu31ZjCeNmpL",
+      "venue": "meteora",
+      "created_at": "2026-11-10T18:52:47Z",
+      "reserve_usd": 34979.0559,
+      "volume_24h_usd": 83318.5594696063,
+      "fdv_usd": 170247166.756592
+    }
+  ],
+  "totals": {
+    "pools": 763,
+    "retained": 57,
+    "overall_rate": 0.07470511140235911
+  }
+}

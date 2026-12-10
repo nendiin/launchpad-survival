@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad Survival — Solana Token Liquidity Retention</title>
+<meta name="description" content="What share of Solana tokens still have real liquidity after launch, per launchpad / venue. Data from the CoinGecko Onchain API.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <h1>Launchpad Survival</h1>
+    <p class="subtitle">What share of Solana tokens still have real liquidity after launch — per launchpad / venue.</p>
+    <div class="meta-row">
+      <span id="mode-badge" class="badge">…</span>
+      <span id="snapshot-time" class="meta">Loading snapshot…</span>
+      <span id="data-source-note" class="meta"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="fixture-banner" class="banner" hidden>
+    <strong>Fixture data.</strong> This page is showing example numbers from
+    <code>data/snapshot.fixture.json</code> because <code>data/snapshot.json</code> is not present yet.
+    Regenerate the real snapshot with <code>node scripts/fetch-cohorts.mjs</code>.
+  </div>
+
+  <!-- (b) KPI cards -->
+  <section class="kpis" aria-label="Key figures">
+    <div class="card kpi">
+      <div class="kpi-label">Pools in sample</div>
+      <div class="kpi-value" id="kpi-pools">—</div>
+      <div class="kpi-sub" id="kpi-pools-sub">—</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Overall retention</div>
+      <div class="kpi-value" id="kpi-rate">—</div>
+      <div class="kpi-sub" id="kpi-rate-sub">—</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Venues tracked</div>
+      <div class="kpi-value" id="kpi-venues">—</div>
+      <div class="kpi-sub" id="kpi-venues-sub">—</div>
+    </div>
+  </section>
+
+  <!-- (b2) Launch cohorts -->
+  <section class="card highlight" id="cohorts-section" aria-labelledby="cohort-title" hidden>
+    <h2 id="cohort-title">Launch cohorts — 7 vs 30 days</h2>
+    <p class="section-note">True launch cohorts from CoinGecko megafilter: pools created in a fixed 24-hour window, sampled evenly across it — including pools that already died. Data from <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko API</a>.</p>
+    <div id="cohorts-grid" class="cohorts-grid"></div>
+    <p class="section-note" style="margin-top:14px">Caveat: the two windows are not directly comparable — the 30-day window yielded only ~272 indexed pools (a ~25-page span) vs ~26,800 pools across 1,340 pages in the 7-day window. Either launches exploded ~50× in a month or the index prunes dead pools, so the 30-day rate is likely an upper bound. The 7-day rate is the most trustworthy number.</p>
+  </section>
+
+  <!-- (c) Survival chart -->
+  <section class="card" aria-labelledby="chart-title">
+    <h2 id="chart-title">Survival by pool age</h2>
+    <p class="section-note">Share of pools still trading — 24h volume ≥ $100 and (reserve or FDV ≥ <span id="threshold-label">$1,000</span>) — grouped by venue. Data from <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko API</a>.</p>
+    <div id="chart" class="chart"></div>
+    <div id="chart-legend" class="legend"></div>
+  </section>
+
+  <!-- (d) Venue table -->
+  <section class="card" aria-labelledby="venue-title">
+    <h2 id="venue-title">Retention per venue</h2>
+    <p class="section-note">Aggregated across all age buckets. Data from <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko API</a>.</p>
+    <div class="table-scroll">
+      <table id="venue-table">
+        <thead><tr><th>Venue</th><th class="num">Pools</th><th class="num">Retained</th><th class="num">Retention rate</th><th>Survival bar</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- (e) Top pools -->
+  <section class="card" aria-labelledby="top-title">
+    <h2 id="top-title">Largest surviving pools</h2>
+    <p class="section-note">Top pools by reserve among the snapshot. Data from <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko API</a>.</p>
+    <div class="table-scroll">
+      <table id="top-table">
+        <thead><tr><th>Pool</th><th>Venue</th><th>Created</th><th class="num">Reserve (USD)</th><th class="num">Volume 24h (USD)</th><th class="num">FDV (USD)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- (f) Live section -->
+  <section class="card" aria-labelledby="live-title">
+    <h2 id="live-title">Live from CoinGecko — Solana</h2>
+    <p class="section-note">Fresh pools and trending pools, fetched live from the <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko API</a> (no key needed). Cached in your browser for 5 minutes.</p>
+    <p id="live-status" class="live-status">Loading live data…</p>
+    <div class="live-grid">
+      <div>
+        <h3>Newest pools</h3>
+        <ul id="live-new" class="live-list"></ul>
+      </div>
+      <div>
+        <h3>Trending pools</h3>
+        <ul id="live-trending" class="live-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- (g) Methodology -->
+  <section class="card" aria-labelledby="method-title">
+    <h2 id="method-title">Methodology &amp; limitations</h2>
+    <div id="methodology-text" class="method-text"></div>
+    <ul class="method-list">
+      <li><strong>Retention definition:</strong> a pool counts as “retained” when it is still trading — 24h volume ≥ $100 <em>and</em> (reserve ≥ $1,000 <em>or</em> FDV ≥ $1,000) at snapshot time. Reserve alone is misleading: Pump.fun bonding-curve pools can show reserve ≈ $0 while holding millions in FDV, and dead pools keep stale reserve/FDV long after volume hits $0 — so volume is the deciding signal.</li>
+      <li><strong>Sample, not census:</strong> each cohort is a systematic sample of ~500 pools per 24h launch window, not a census of every pool launched that day; pools that vanished from the CoinGecko index are missed, so rates are an upper bound on true survival. (In sample mode — <code>fetch-cohorts.mjs</code> without <code>--mode megafilter</code> — the snapshot instead covers actively listed, volume-ranked pools, with the same survivorship bias.)</li>
+      <li><strong>Venue mapping:</strong> pools are grouped by their DEX/launchpad venue as reported by CoinGecko (pump, raydium, meteora, orca, other).</li>
+      <li><strong>Ages:</strong> pool age is measured from pool creation time to snapshot time, bucketed 0–1d, 1–7d, 7–30d, 30d+.</li>
+      <li id="cohort-note"></li>
+    </ul>
+  </section>
+
+  <!-- (h) Full-cohort mode -->
+  <section class="card highlight" aria-labelledby="full-title">
+    <h2 id="full-title">Full-cohort mode (7 / 30 days) — active</h2>
+    <p>This snapshot already uses <strong>full-cohort mode</strong>: true 7-day and 30-day launch cohorts measured with CoinGecko’s <em>megafilter</em> (pool creation time) plus OHLCV history — see the “Launch cohorts” section above. It was built with a CoinGecko Analyst API key held in the Secure Vault and called through the <code>custom.coingecko</code> helper; <strong>the key is never written to any file in this repo</strong> (no <code>.env</code>, no key in code). Regenerate:</p>
+    <pre><code>node scripts/fetch-cohorts.mjs --mode megafilter</code></pre>
+    <p>It writes a new <code>data/snapshot.json</code> with <code>"mode": "megafilter"</code> and this dashboard picks it up automatically — no code change needed.</p>
+  </section>
+
+  <!-- (i) Footer -->
+  <footer class="site-footer">
+    <p>Data from <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko API</a> · Built 10–15 Dec 2026 for the <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/" target="_blank" rel="noopener">Long Tail Hackathon</a> (CoinGecko API × Superteam), track Analytics, Data &amp; Media · Solana onchain data · <a href="https://github.com/nendiin" target="_blank" rel="noopener">GitHub: nendiin</a></p>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
