@@ -5,7 +5,112 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Launchpad Survival — Solana Token Liquidity Retention</title>
 <meta name="description" content="What share of Solana tokens still have real liquidity after launch, per launchpad / venue. Data from the CoinGecko Onchain API.">
-<link rel="stylesheet" href="styles.css">
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-2: #1c2330;
+  --border: #2b3442;
+  --text: #e6edf3;
+  --muted: #9aa7b8;
+  --accent: #3fb950;
+  --accent-2: #58a6ff;
+  --warn: #d29922;
+  --danger: #f85149;
+  --radius: 12px;
+  --venue-pump: #f85149;
+  --venue-raydium: #58a6ff;
+  --venue-meteora: #d2a8ff;
+  --venue-orca: #3fb950;
+  --venue-other: #8b949e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.55;
+}
+a { color: var(--accent-2); }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 0 16px; }
+.site-header { padding: 36px 0 20px; border-bottom: 1px solid var(--border); }
+.site-header h1 { margin: 0 0 6px; font-size: 2rem; letter-spacing: -0.02em; }
+.subtitle { margin: 0 0 14px; color: var(--muted); font-size: 1.05rem; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.meta { color: var(--muted); font-size: 0.9rem; }
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.82rem; font-weight: 600;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+}
+.badge.sample { border-color: var(--warn); color: var(--warn); }
+.badge.megafilter { border-color: var(--accent); color: var(--accent); }
+main { padding: 20px 0 40px; }
+section.card, .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.card.highlight { border-color: var(--accent); }
+.card h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.card h3 { margin: 0 0 8px; font-size: 1rem; }
+.section-note { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; }
+.banner {
+  background: #2b2103; border: 1px solid var(--warn); color: #f0c35c;
+  border-radius: var(--radius); padding: 12px 16px; margin-bottom: 20px; font-size: 0.92rem;
+}
+.banner code { color: #ffd97a; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.cohorts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cohort-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.cohort-rate { font-size: 2rem; font-weight: 700; line-height: 1.2; margin: 2px 0; }
+.cohort-sub { color: var(--muted); font-size: 0.88rem; }
+.cohort-venues { margin: 10px 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.cohort-venues li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+.cohort-venues li:last-child { border-bottom: none; }
+.kpi { padding: 18px 20px; }
+.kpi-label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-value { font-size: 2rem; font-weight: 700; line-height: 1.2; margin: 4px 0; }
+.kpi-sub { color: var(--muted); font-size: 0.88rem; }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { display: block; min-width: 560px; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 0.88rem; color: var(--muted); }
+.legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.addr { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.82rem; color: var(--muted); }
+tr:last-child td { border-bottom: none; }
+.bar-track { background: var(--surface-2); border-radius: 4px; height: 10px; min-width: 120px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+.live-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.live-status { font-size: 0.9rem; color: var(--muted); margin: 0 0 12px; }
+.live-status.error { color: var(--warn); }
+.live-list { list-style: none; margin: 0; padding: 0; font-size: 0.92rem; }
+.live-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.live-list li:last-child { border-bottom: none; }
+.live-list .pool-name { font-weight: 600; }
+.live-list .pool-meta { color: var(--muted); font-size: 0.85rem; }
+.method-text, .method-list { font-size: 0.95rem; }
+.method-list { padding-left: 20px; margin: 12px 0 0; }
+.method-list li { margin-bottom: 8px; }
+pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 0.88rem; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
+.site-footer { color: var(--muted); font-size: 0.85rem; padding: 8px 0 24px; }
+@media (max-width: 640px) {
+  .kpis { grid-template-columns: 1fr; }
+  .cohorts-grid { grid-template-columns: 1fr; }
+  .live-grid { grid-template-columns: 1fr; }
+  .site-header h1 { font-size: 1.6rem; }
+  .kpi-value { font-size: 1.7rem; }
+}
+
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -130,6 +235,313 @@
   </footer>
 </main>
 
-<script src="app.js"></script>
+<script>window.__EMBEDDED_SNAPSHOT__={"generated_at":"2026-12-10T15:43:45.241Z","mode":"megafilter","api":"CoinGecko Pro API (Analyst key via custom.coingecko helper)","methodology":"True launch cohorts from CoinGecko onchain /api/v3/onchain/pools/megafilter (networks=solana, sort=pool_created_at_desc). pool_age_min/max are ignored by the API, so each cohort window was located by binary search over pages and sampled evenly across it: 7d = pools created 2026-12-03..2026-12-04, 30d = pools created 2026-11-10..2026-11-11 (see cohorts). The megafilter list is not strictly sorted by pool_created_at (Nov 9 and Nov 10 blocks interleave; the same pool can appear on two pages), so each window was widened outward until 10 consecutive pages yielded zero new in-window pools, and all pools were deduplicated by address. Retained (survived) = h24 volume_usd >= 100 AND (reserve_in_usd >= 1000 OR fdv_usd >= 1000), measured at fetch time. The fdv leg exists because reserve_in_usd does not reflect pump.fun bonding-curve / migrated-pool liquidity (raw: reserve ~$0 with fdv $5.9M and h24 volume $50.9M); the $100 volume floor exists because fdv_usd can be absurd (raw: fdv $6.5B with h24 volume $0.10). CAVEAT: the 7d and 30d rates are not directly comparable. The 7d window holds ~26,800 indexed pools (1,340 pages) while the 30d window holds only ~229 indexed pools \u2014 either launches exploded ~50x in three weeks, or the index drops dead pools over time (or both). If the index prunes, the 30d rate is an upper bound. The 7d rate (systematic sample, clean ordering) is the more trustworthy number. This is a systematic sample of ~500 pools per 24h launch window, NOT a census of every pool launched that day; pools that vanished from the CoinGecko index are missed, so rates are an upper bound on true survival.","sample_size":763,"pages_fetched":38,"thresholds":{"min_reserve_usd":1000},"as_of":"2026-12-10T15:43:45.241Z","age_buckets":[{"id":"0-1d","label":"0\u20131 hari","pools":0,"retained":0,"rate":0,"by_venue":{"pump":{"pools":0,"retained":0,"rate":0},"raydium":{"pools":0,"retained":0,"rate":0},"meteora":{"pools":0,"retained":0,"rate":0},"orca":{"pools":0,"retained":0,"rate":0},"other":{"pools":0,"retained":0,"rate":0}}},{"id":"1-7d","label":"1\u20137 hari","pools":391,"retained":2,"rate":0.005115089514066497,"by_venue":{"pump":{"pools":337,"retained":2,"rate":0.005934718100890208},"raydium":{"pools":1,"retained":0,"rate":0},"meteora":{"pools":38,"retained":0,"rate":0},"orca":{"pools":3,"retained":0,"rate":0},"other":{"pools":12,"retained":0,"rate":0}}},{"id":"7-30d","label":"7\u201330 hari","pools":302,"retained":39,"rate":0.1291390728476821,"by_venue":{"pump":{"pools":234,"retained":21,"rate":0.08974358974358974},"raydium":{"pools":24,"retained":4,"rate":0.16666666666666666},"meteora":{"pools":30,"retained":10,"rate":0.3333333333333333},"orca":{"pools":4,"retained":1,"rate":0.25},"other":{"pools":10,"retained":3,"rate":0.3}}},{"id":"30d+","label":"30+ hari","pools":70,"retained":16,"rate":0.22857142857142856,"by_venue":{"pump":{"pools":53,"retained":11,"rate":0.20754716981132076},"raydium":{"pools":9,"retained":2,"rate":0.2222222222222222},"meteora":{"pools":4,"retained":2,"rate":0.5},"orca":{"pools":0,"retained":0,"rate":0},"other":{"pools":4,"retained":1,"rate":0.25}}}],"cohorts":{"7d":{"sampled":491,"survived":3,"rate":0.006109979633401222,"by_venue":{"pump":{"pools":421,"retained":3,"rate":0.007125890736342043},"raydium":{"pools":5,"retained":0,"rate":0},"meteora":{"pools":45,"retained":0,"rate":0},"orca":{"pools":4,"retained":0,"rate":0},"other":{"pools":16,"retained":0,"rate":0}},"window":"2026-12-03T00:00Z/2026-12-04T00:00Z"},"30d":{"sampled":272,"survived":54,"rate":0.19852941176470587,"by_venue":{"pump":{"pools":203,"retained":31,"rate":0.15270935960591134},"raydium":{"pools":29,"retained":6,"rate":0.20689655172413793},"meteora":{"pools":27,"retained":12,"rate":0.4444444444444444},"orca":{"pools":3,"retained":1,"rate":0.3333333333333333},"other":{"pools":10,"retained":4,"rate":0.4}},"window":"2026-11-10T00:00Z/2026-11-11T00:00Z"}},"cohorts_7d_30d_note":"True launch cohorts from megafilter \u2014 see the cohorts object (7d and 30d).","venues":["pump","raydium","meteora","orca","other"],"top_pools":[{"name":"NVDA / SOL","address":"39WocYEPr94xTaR7xpc9phndeH7cm1mBzQTkg7aHh1cZ","venue":"raydium","created_at":"2026-11-10T20:18:35Z","reserve_usd":478378.9532,"volume_24h_usd":963228.337037649,"fdv_usd":2780201.46510009},{"name":"PUMP / USDC","address":"HceK1ayymRvvsges4jToufX5biuK7Nu2cmg8mSPzQ6q8","venue":"other","created_at":"2026-11-10T21:28:49Z","reserve_usd":4073.4896,"volume_24h_usd":507574.544472341,"fdv_usd":2007328368.24922},{"name":"OPCAT / WBTC","address":"GjTpwasQpHWQGCaCqG5V4WHfUWXxsWLD47giJ5qQVEHR","venue":"pump","created_at":"2026-12-03T21:46:48Z","reserve_usd":107002.1697,"volume_24h_usd":369548.837562928,"fdv_usd":1201812.73011962},{"name":"mihao / SOL","address":"8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z","venue":"meteora","created_at":"2026-11-10T23:17:58Z","reserve_usd":201572.945,"volume_24h_usd":209766.906141442,"fdv_usd":2434915.70546841},{"name":"QQQ / USDC","address":"GMAV6P35r8mrUdiE8jJBjK6QzAMKQeTAuN1dbMAGsAZX","venue":"meteora","created_at":"2026-11-10T19:38:26Z","reserve_usd":439932.2208,"volume_24h_usd":145954.509272448,"fdv_usd":711328.873010796},{"name":"USOR / USDC","address":"xaeNY4UQ1Jn4fJac6KaW3vyy69jgrji9SqPUGnoquL5","venue":"raydium","created_at":"2026-11-10T03:11:30Z","reserve_usd":32831234.7855,"volume_24h_usd":135956.935461771,"fdv_usd":33630017.5714326},{"name":"SOL-USDC / USDC","address":"Evddv6Ax6hqSy1JvhXGyEeKNTuLce84Szd1AJP1Mtbmm","venue":"raydium","created_at":"2026-11-10T03:12:50Z","reserve_usd":306138575.4282,"volume_24h_usd":135848.856290873,"fdv_usd":309717971.959181},{"name":"QQQ / USDC","address":"Bozs9pP4XbCM3E6pyChEnztRp1YLbDo1CDkj3SW8TJnD","venue":"raydium","created_at":"2026-11-10T19:47:20Z","reserve_usd":148734.319,"volume_24h_usd":87817.2835745002,"fdv_usd":706602.744350094},{"name":"Rings / SOL","address":"8fSUYVnTy4r5fZUksjzKexLq2Tx96K3UPdYRvW5XWJ9t","venue":"meteora","created_at":"2026-11-10T19:09:10Z","reserve_usd":139491.9709,"volume_24h_usd":86050.8946482775,"fdv_usd":2172315.26342263},{"name":"MET / USDC","address":"D8YtN2CJXodE17hhh7zARVKEKbNkPuK4hu31ZjCeNmpL","venue":"meteora","created_at":"2026-11-10T18:52:47Z","reserve_usd":34979.0559,"volume_24h_usd":83318.5594696063,"fdv_usd":170247166.756592}],"totals":{"pools":763,"retained":57,"overall_rate":0.07470511140235911}};</script>
+<script>
+/* Launchpad Survival dashboard — no external dependencies.
+   All figures come from data/snapshot.json (fallback: data/snapshot.fixture.json).
+   Live pools come from the public CoinGecko Onchain API, cached 5 min. */
+(function () {
+  "use strict";
+
+  var VENUES = ["pump", "raydium", "meteora", "orca", "other"];
+  var VENUE_COLORS = {
+    pump: "#f85149", raydium: "#58a6ff", meteora: "#d2a8ff",
+    orca: "#3fb950", other: "#8b949e"
+  };
+  var VENUE_LABELS = {
+    pump: "Pump.fun", raydium: "Raydium", meteora: "Meteora",
+    orca: "Orca", other: "Other"
+  };
+  var LIVE_CACHE_MS = 5 * 60 * 1000;
+  var CG = "https://api.coingecko.com/api/v3/onchain";
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pct(x) { return (x * 100).toFixed(1) + "%"; }
+  function num(n) { return Number(n).toLocaleString("en-US"); }
+  function usd(n) {
+    return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  }
+  function fmtTime(iso) {
+    if (!iso) return "unknown";
+    var d = new Date(iso);
+    if (isNaN(d)) return iso;
+    return d.toLocaleString("en-GB", {
+      day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", timeZoneName: "short"
+    });
+  }
+  function shortAddr(a) {
+    return a && a.length > 14 ? a.slice(0, 6) + "…" + a.slice(-4) : (a || "—");
+  }
+
+  /* ---------- snapshot ---------- */
+  function loadSnapshot() {
+    // Try structured path, then flat root (phone uploads flatten folders),
+    // then the snapshot embedded in this file so the page always renders.
+    function tryFetch(url) {
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error("missing " + url);
+        return r.json();
+      });
+    }
+    return tryFetch("data/snapshot.json")
+      .catch(function () { return tryFetch("snapshot.json"); })
+      .then(function (d) { return { data: d, fixture: false }; })
+      .catch(function () {
+        if (window.__EMBEDDED_SNAPSHOT__) {
+          return { data: window.__EMBEDDED_SNAPSHOT__, fixture: false };
+        }
+        throw new Error("no snapshot available");
+      });
+  }
+
+  function renderSnapshot(snap, isFixture) {
+    var mode = snap.mode || "sample";
+    var badge = $("mode-badge");
+    badge.textContent = mode === "megafilter" ? "Full-cohort mode (megafilter)" : "Sample mode";
+    badge.classList.add(mode === "megafilter" ? "megafilter" : "sample");
+    $("snapshot-time").textContent =
+      "Snapshot: " + fmtTime(snap.as_of || snap.generated_at);
+    $("data-source-note").textContent =
+      "Source: " + (snap.api || "CoinGecko Onchain API") +
+      " · pages fetched: " + num(snap.pages_fetched || 0);
+    $("fixture-banner").hidden = !isFixture;
+    if (isFixture) {
+      $("data-source-note").textContent += " · FIXTURE — example numbers";
+    }
+
+    var t = snap.totals || {};
+    var pools = t.pools != null ? t.pools : snap.sample_size || 0;
+    var retained = t.retained != null ? t.retained : 0;
+    var rate = t.overall_rate != null ? t.overall_rate : (pools ? retained / pools : 0);
+    $("kpi-pools").textContent = num(pools);
+    $("kpi-pools-sub").textContent = num(retained) + " still retained";
+    $("kpi-rate").textContent = pct(rate);
+    $("kpi-rate-sub").textContent =
+      "still trading: 24h vol ≥ $100, reserve/FDV ≥ " +
+      usd((snap.thresholds || {}).min_reserve_usd || 1000);
+    var venues = snap.venues && snap.venues.length ? snap.venues : VENUES;
+    $("kpi-venues").textContent = venues.length;
+    $("kpi-venues-sub").textContent = venues.map(function (v) {
+      return VENUE_LABELS[v] || v;
+    }).join(", ");
+    $("threshold-label").textContent =
+      usd((snap.thresholds || {}).min_reserve_usd || 1000);
+
+    renderChart(snap.age_buckets || [], venues);
+    renderVenueTable(snap.age_buckets || [], venues);
+    renderCohorts(snap.cohorts || null, venues);
+    renderTopPools(snap.top_pools || []);
+    $("methodology-text").textContent =
+      snap.methodology || "Snapshot produced from CoinGecko Onchain API pool data.";
+    $("cohort-note").innerHTML = "<strong>Full cohorts:</strong> " +
+      esc(snap.cohorts_7d_30d_note ||
+        "Full 7-day and 30-day launch cohorts need the Analyst API key (megafilter).");
+  }
+
+  /* ---------- launch cohorts (megafilter mode) ---------- */
+  function renderCohorts(cohorts, venues) {
+    var section = $("cohorts-section");
+    if (!cohorts || (!cohorts["7d"] && !cohorts["30d"])) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    var labels = { "7d": "7-day cohort", "30d": "30-day cohort" };
+    var html = ["7d", "30d"].map(function (key) {
+      var c = cohorts[key];
+      if (!c) return "";
+      var rate = c.rate != null ? c.rate : (c.sampled ? c.survived / c.sampled : 0);
+      var venueLines = venues.map(function (v) {
+        var cell = (c.by_venue || {})[v];
+        if (!cell) return "";
+        return "<li><span>" + esc(VENUE_LABELS[v] || v) + "</span><span>" +
+          pct(cell.rate != null ? cell.rate : 0) + " (" + num(cell.survived || cell.retained || 0) +
+          "/" + num(cell.pools || 0) + ")</span></li>";
+      }).join("");
+      return '<div class="cohort-card"><h3>' + esc(labels[key]) + "</h3>" +
+        '<div class="cohort-rate">' + pct(rate) + "</div>" +
+        '<div class="cohort-sub">' + num(c.survived || 0) + " of " + num(c.sampled || 0) +
+        " sampled pools still trading</div>" +
+        '<div class="cohort-sub">Launched: ' + esc(c.window || "") + "</div>" +
+        '<ul class="cohort-venues">' + venueLines + "</ul></div>";
+    }).join("");
+    $("cohorts-grid").innerHTML = html;
+  }
+
+  /* ---------- chart: hand-built grouped SVG bars ---------- */
+  function renderChart(buckets, venues) {
+    var chart = $("chart");
+    var legend = $("chart-legend");
+    if (!buckets.length) { chart.textContent = "No bucket data in snapshot."; return; }
+
+    var W = 900, H = 340, padL = 46, padB = 34, padT = 26, padR = 12;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var groupW = plotW / buckets.length;
+    var barW = Math.min(26, (groupW * 0.72) / venues.length);
+    var innerW = barW * venues.length;
+    var svg = [];
+    svg.push('<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Survival rate by pool age and venue">');
+    // gridlines + y labels
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+      var y = padT + plotH * (1 - v);
+      svg.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y +
+        '" stroke="#2b3442" stroke-width="1"/>');
+      svg.push('<text x="' + (padL - 8) + '" y="' + (y + 4) + '" fill="#9aa7b8" font-size="12" text-anchor="end">' +
+        Math.round(v * 100) + "%</text>");
+    });
+    buckets.forEach(function (b, i) {
+      var gx = padL + i * groupW + (groupW - innerW) / 2;
+      venues.forEach(function (v, j) {
+        var cell = (b.by_venue || {})[v];
+        var rate = cell ? cell.rate : 0;
+        var h = Math.max(0, plotH * rate);
+        var x = gx + j * barW;
+        var y = padT + plotH - h;
+        svg.push('<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' +
+          (barW - 2) + '" height="' + h.toFixed(1) + '" rx="2" fill="' +
+          (VENUE_COLORS[v] || "#8b949e") + '"><title>' +
+          esc(VENUE_LABELS[v] || v) + " · " + esc(b.label) + ": " + pct(rate) +
+          " (" + (cell ? num(cell.retained) + "/" + num(cell.pools) : "no data") + ")</title></rect>");
+        if (rate > 0.12) {
+          svg.push('<text x="' + (x + (barW - 2) / 2).toFixed(1) + '" y="' + (y - 4) +
+            '" fill="#e6edf3" font-size="11" text-anchor="middle">' + Math.round(rate * 100) + "</text>");
+        }
+      });
+      var lx = padL + i * groupW + groupW / 2;
+      svg.push('<text x="' + lx.toFixed(1) + '" y="' + (H - 10) +
+        '" fill="#9aa7b8" font-size="12" text-anchor="middle">' + esc(b.label) +
+        " (" + num(b.pools) + " pools)</text>");
+    });
+    svg.push("</svg>");
+    chart.innerHTML = svg.join("");
+    legend.innerHTML = venues.map(function (v) {
+      return '<span><span class="swatch" style="background:' +
+        (VENUE_COLORS[v] || "#8b949e") + '"></span>' + esc(VENUE_LABELS[v] || v) + "</span>";
+    }).join("");
+  }
+
+  /* ---------- venue table ---------- */
+  function renderVenueTable(buckets, venues) {
+    var agg = {};
+    venues.forEach(function (v) { agg[v] = { pools: 0, retained: 0 }; });
+    buckets.forEach(function (b) {
+      venues.forEach(function (v) {
+        var c = (b.by_venue || {})[v];
+        if (c) { agg[v].pools += c.pools || 0; agg[v].retained += c.retained || 0; }
+      });
+    });
+    var rows = venues.map(function (v) {
+      var a = agg[v];
+      var rate = a.pools ? a.retained / a.pools : 0;
+      return "<tr><td>" + esc(VENUE_LABELS[v] || v) + "</td>" +
+        '<td class="num">' + num(a.pools) + "</td>" +
+        '<td class="num">' + num(a.retained) + "</td>" +
+        '<td class="num">' + pct(rate) + "</td>" +
+        '<td><div class="bar-track"><div class="bar-fill" style="width:' +
+        (rate * 100).toFixed(1) + "%;background:" + (VENUE_COLORS[v] || "#8b949e") +
+        '"></div></div></td></tr>';
+    }).join("");
+    document.querySelector("#venue-table tbody").innerHTML = rows ||
+      '<tr><td colspan="5">No venue data in snapshot.</td></tr>';
+  }
+
+  /* ---------- top pools ---------- */
+  function renderTopPools(pools) {
+    var rows = pools.slice(0, 10).map(function (p) {
+      return "<tr><td><strong>" + esc(p.name || "—") + "</strong><br>" +
+        '<span class="addr">' + esc(shortAddr(p.address)) + "</span></td>" +
+        "<td>" + esc(VENUE_LABELS[p.venue] || p.venue || "—") + "</td>" +
+        "<td>" + esc((p.created_at || "").slice(0, 10) || "—") + "</td>" +
+        '<td class="num">' + usd(p.reserve_usd || 0) + "</td>" +
+        '<td class="num">' + usd(p.volume_24h_usd || 0) + "</td>" +
+        '<td class="num">' + usd(p.fdv_usd || 0) + "</td></tr>";
+    }).join("");
+    document.querySelector("#top-table tbody").innerHTML = rows ||
+      '<tr><td colspan="6">No top pools in snapshot.</td></tr>';
+  }
+
+  /* ---------- live section ---------- */
+  function cacheGet(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (Date.now() - obj.ts > LIVE_CACHE_MS) return null;
+      return obj.data;
+    } catch (e) { return null; }
+  }
+  function cacheSet(key, data) {
+    try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data: data })); } catch (e) {}
+  }
+  function poolLine(p) {
+    var attrs = p.attributes || {};
+    var name = attrs.name || p.name || "Unknown pool";
+    var reserve = attrs.reserve_in_usd != null ? usd(attrs.reserve_in_usd) : "—";
+    var vol = attrs.volume_usd && attrs.volume_usd.h24 != null ? usd(attrs.volume_usd.h24) : "—";
+    var created = attrs.pool_created_at ? " · created " + esc(attrs.pool_created_at.slice(0, 10)) : "";
+    return '<li><span class="pool-name">' + esc(name) + "</span><br>" +
+      '<span class="pool-meta">reserve ' + reserve + " · vol 24h " + vol + created + "</span></li>";
+  }
+  function renderLiveList(el, items) {
+    el.innerHTML = items.length ? items.slice(0, 8).map(poolLine).join("")
+      : "<li>No pools returned.</li>";
+  }
+  function loadLive() {
+    var status = $("live-status");
+    var newEl = $("live-new"), trendEl = $("live-trending");
+    var cachedNew = cacheGet("ls_live_new"), cachedTrend = cacheGet("ls_live_trending");
+    if (cachedNew) renderLiveList(newEl, cachedNew);
+    if (cachedTrend) renderLiveList(trendEl, cachedTrend);
+
+    function fetchOne(url, cacheKey, el) {
+      var cached = cacheGet(cacheKey);
+      if (cached) return Promise.resolve(cached);
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).then(function (j) {
+        var items = (j && j.data) || [];
+        cacheSet(cacheKey, items);
+        return items;
+      }).then(function (items) { renderLiveList(el, items); return items; });
+    }
+    Promise.allSettled([
+      fetchOne(CG + "/networks/solana/new_pools?page=1", "ls_live_new", newEl),
+      fetchOne(CG + "/networks/solana/trending_pools", "ls_live_trending", trendEl)
+    ]).then(function (results) {
+      var ok = results.filter(function (r) { return r.status === "fulfilled"; }).length;
+      var snapTime = $("snapshot-time").textContent.replace("Snapshot: ", "");
+      if (ok === 2) {
+        status.textContent = "Live data loaded from CoinGecko API (cached 5 min in your browser).";
+        status.classList.remove("error");
+      } else if (ok === 1) {
+        status.textContent = "Partial live data — one CoinGecko endpoint failed; the other section is live. Snapshot below is unaffected.";
+        status.classList.add("error");
+      } else {
+        status.textContent = "Live data unavailable — showing snapshot from " + snapTime + ".";
+        status.classList.add("error");
+        if (!cachedNew) newEl.innerHTML = "<li>Live data unavailable.</li>";
+        if (!cachedTrend) trendEl.innerHTML = "<li>Live data unavailable.</li>";
+      }
+    });
+  }
+
+  /* ---------- boot ---------- */
+  loadSnapshot()
+    .then(function (res) { renderSnapshot(res.data, res.fixture); })
+    .catch(function (e) {
+      $("snapshot-time").textContent = "Could not load snapshot data.";
+      console.error("snapshot load failed", e);
+    })
+    .then(loadLive);
+})();
+
+</script>
 </body>
 </html>
